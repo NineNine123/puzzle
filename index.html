@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>9-Piece Jigsaw</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        background: linear-gradient(135deg, #ffe2e8, #e2f0ff);
+        font-family: "Poppins", sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+
+      .puzzle-area {
+        width: 360px;
+        height: 360px;
+        background: #ddd;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .piece {
+        width: 120px;
+        height: 120px;
+        position: absolute;
+        background-size: 360px 360px;
+        border-radius: 10px;
+        user-select: none;
+        touch-action: none;
+        cursor: grab;
+        transition: transform 0.15s ease;
+      }
+      .piece:active {
+        transform: scale(1.08);
+        cursor: grabbing;
+      }
+
+      /* WIN POPUP */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 30;
+        padding: 16px;
+      }
+
+      .popup {
+        width: 90vw;
+        max-width: 420px;
+        background: white;
+        border-radius: 16px;
+        padding: 16px;
+        text-align: center;
+        animation: pop 0.25s ease-out;
+      }
+
+      @keyframes pop {
+        from {
+          transform: scale(0.85);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .popup img {
+        width: 100%;
+        border-radius: 16px;
+      }
+
+      .msg {
+        margin-top: 12px;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #ff4d6d;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="puzzle-area" id="puzzle"></div>
+
+    <!-- ✅ WIN POPUP -->
+    <div class="overlay" id="overlay">
+      <div class="popup">
+        <img src="image.png" id="finalImage" />
+        <div class="msg">You solved it! 🎉</div>
+      </div>
+    </div>
+
+    <!-- ✅ VICTORY SOUND -->
+    <audio id="winSound" src="win-sound.mp3" preload="auto"></audio>
+
+    <script>
+      const puzzle = document.getElementById("puzzle");
+      const overlay = document.getElementById("overlay");
+      const winSound = document.getElementById("winSound");
+
+      const pieceSize = 120;
+      const grid = 3;
+      const correctPositions = [];
+
+      // ✅ Generate correct positions (3×3)
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          correctPositions.push({ x: c * pieceSize, y: r * pieceSize });
+        }
+      }
+
+      const pieces = [];
+
+      // ✅ CREATE 9 PUZZLE PIECES
+      for (let i = 0; i < 9; i++) {
+        const p = document.createElement("div");
+        p.className = "piece";
+
+        const row = Math.floor(i / 3);
+        const col = i % 3;
+
+        p.style.backgroundImage = "url('image.png')";
+        p.style.backgroundPosition = `-${col * pieceSize}px -${
+          row * pieceSize
+        }px`;
+
+        // random starting position
+        p.style.left = Math.random() * 240 + "px";
+        p.style.top = Math.random() * 240 + "px";
+
+        puzzle.appendChild(p);
+        pieces.push({ element: p, index: i });
+      }
+
+      // ✅ DRAG LOGIC
+      pieces.forEach((p) => {
+        let offsetX, offsetY;
+
+        const start = (e) => {
+          e.preventDefault();
+          const rect = p.element.getBoundingClientRect();
+          offsetX = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+          offsetY = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+
+          document.addEventListener("mousemove", move);
+          document.addEventListener("touchmove", move);
+          document.addEventListener("mouseup", stop);
+          document.addEventListener("touchend", stop);
+        };
+
+        const move = (e) => {
+          const x = (e.touches ? e.touches[0].clientX : e.clientX) - offsetX;
+          const y = (e.touches ? e.touches[0].clientY : e.clientY) - offsetY;
+
+          p.element.style.left = Math.max(0, Math.min(x, 240)) + "px";
+          p.element.style.top = Math.max(0, Math.min(y, 240)) + "px";
+        };
+
+        const stop = () => {
+          document.removeEventListener("mousemove", move);
+          document.removeEventListener("touchmove", move);
+          document.removeEventListener("mouseup", stop);
+          document.removeEventListener("touchend", stop);
+          checkWin();
+        };
+
+        p.element.addEventListener("mousedown", start);
+        p.element.addEventListener("touchstart", start);
+      });
+
+      // ✅ WIN CHECK
+      function checkWin() {
+        let correct = 0;
+
+        pieces.forEach((p, i) => {
+          const rect = p.element.getBoundingClientRect();
+          const parent = puzzle.getBoundingClientRect();
+          const x = rect.left - parent.left;
+          const y = rect.top - parent.top;
+          const cp = correctPositions[p.index];
+
+          if (Math.abs(x - cp.x) < 25 && Math.abs(y - cp.y) < 25) {
+            correct++;
+          }
+        });
+
+        if (correct === 9) {
+          winSound.play();
+          setTimeout(() => (overlay.style.display = "flex"), 300);
+        }
+      }
+    </script>
+  </body>
+</html>
